@@ -1,0 +1,11 @@
+- Forget cell state calculation in backpropagation --> Have to redesign everything
+
+- In-place deltaH overwrite -> old and new deltaH value all tangled up
+
+- Using 2.5 * tanh as activation functions
+    - tanh saturation --> neuron decay...
+
+- Data washing error
+    - Using normalization then doing the division operation
+    - Somehow there is a 15000% increase -> gradient explosion...
+
