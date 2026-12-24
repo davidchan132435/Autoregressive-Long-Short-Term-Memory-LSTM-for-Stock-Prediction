@@ -391,7 +391,7 @@ void findDeltaC(LSTMCell* cell, LSTMNetwork* n){
 }
 
 //Perform backpropagation to find the gradient for each parameter
-void backpropagation(LSTMCell* cell, LSTMNetwork* n){
+float backpropagation(LSTMCell* cell, LSTMNetwork* n){
     /*
     1. Calculate delta^h
     2. Calculate delta^c, delta^o, delta^i, delta^hat{c} and delta^f
@@ -540,10 +540,11 @@ void resetGradients(LSTMNetwork* n){
    }
 }
 int main(){
-
+    printf("[TEST]\n");
     TestCaseInfo* info = getTestCases("text/train.txt");
+    printf("[TEST]\n");
     LSTMNetwork* n = initNetwork(info->inputLength, info->hiddenLength, info->outputLength, info->inputCellNum, info->outputCellNum);
-
+    printf("[TEST]\n");
     LSTMCell* c = initCell(n, NULL, 1, 0);
     
     for(int i = 0;i<info->inputCellNum-1;i++){
@@ -558,14 +559,14 @@ int main(){
     double min = 20000;
     int minIteration = 0;
 
-    for(int i = 0;i<1000;i++){
+    for(int i = 0;i<200;i++){
         error = 0;
         for(int j = 0;j<info->testCases;j++){
             insertTestCase(info, c, j);
             forwardPropagation(c, n);
             error += findError(c,n,info->output[j]);
             backpropagation(c, n);
-            optimizer(n, 0.01);
+            optimizer(n, 0.03);
             resetGradients(n);
         }
         printf("[DISCREPTENCY]: %f %d\n",error,count);

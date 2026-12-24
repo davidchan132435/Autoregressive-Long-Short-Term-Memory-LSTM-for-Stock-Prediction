@@ -4,7 +4,7 @@
 //Store information for the whole network
 typedef struct LSTMNetwork{
     //Input length and output length
-    int inputLength, outputLength, inputCellNum, outputCellNum;
+    int inputLength, hiddenLength, outputLength, inputCellNum, outputCellNum;
     
     //Weight and biases
     float** forgetGateWeight, **inputGateWeight, **candidateValueGateWeight, **outputGateWeight, **outputLayerWeight;
@@ -38,7 +38,7 @@ typedef struct LSTMCell{
 }LSTMCell;
 
 //Initialize LSTM Network and assign variables (weights and bias).
-LSTMNetwork* initNetwork(int inputLength, int outputLength, int inputCellNum, int outputCellNum);
+LSTMNetwork* initNetwork(int inputLength, int hiddenLength, int outputLength, int inputCellNum, int outputCellNum);
 
 //Free all the pointers inside the LSTM network.
 void freeNetwork(LSTMNetwork* n);

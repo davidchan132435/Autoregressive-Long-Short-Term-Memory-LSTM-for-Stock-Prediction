@@ -124,7 +124,7 @@ TestCaseInfo* getTestCases(char* filepath){
     fgets(string,sizeof(string),fptr);
     strtok(string," ");
     res->outputCellNum = atoi(strtok(NULL," "));
-
+    
     //Insert input case
     fgets(string,sizeof(string),fptr);
     fgets(string,sizeof(string),fptr);
@@ -137,7 +137,7 @@ TestCaseInfo* getTestCases(char* filepath){
         }
         inputs[i] = matrix;
     }
-    
+
     char* eptr;
     for(int i = 0;i<res->testCases;i++){
         for(int j = 0;j<res->inputCellNum;j++){
@@ -152,7 +152,7 @@ TestCaseInfo* getTestCases(char* filepath){
             }
         }
     }
-    
+
     //Insert output case
     fgets(string,sizeof(string),fptr);
     fgets(string,sizeof(string),fptr);
@@ -169,13 +169,12 @@ TestCaseInfo* getTestCases(char* filepath){
     for(int i = 0;i<res->testCases;i++){
         for(int j = 0;j<res->outputCellNum;j++){
             fgets(string,sizeof(string),fptr);
-            // printf("%s\n",string);
+
             //Get the first entry in a row.
             outputs[i][j][0] = strtod(strtok(string," "),&eptr);
-            // printf("%.3f",outputs[i][j][0]);
             for(int k = 1;k<res->outputLength;k++){
+                // printf("%d %d %d\n",i,j,k);
                 outputs[i][j][k] = strtod(strtok(NULL," "),&eptr);
-                // printf("%.3f",outputs[i][j][k]);
             }
         }
     }

@@ -19,7 +19,9 @@ float sigmoid(float entry);
 *========================
 */
 //Calculate the activated weighted sum for vectors during forward propagation
-void actWeightedSum(float* target, float* inputVec, float* hiddenVec, float* bias, float** weightMatrix, int activationFunc, int inputLength, int outputLength);
+void actWeightedSumInput(float* target, float* inputVec, float* hiddenVec, float* bias, float** weightMatrix, int activationFunc, int inputLength, int hiddenLength, int outputLength);
+
+void actWeightedSum(float* target, float* inputVec, float* bias, float** weightMatrix, int activationFunc, int inputLength, int outputLength);
 
 //Calculate the weighted sum without any activation functions.
 void weightedSum(float* target, float* inputVec, float* bias, float** weightMatrix, int m, int n);

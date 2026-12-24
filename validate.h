@@ -2,7 +2,7 @@
 #define VALIDATE_H
 typedef struct LSTMNetworkTest{
     //Input length and output length
-    int inputLength, outputLength, inputCellNum, outputCellNum;
+    int inputLength, hiddenLength, outputLength, inputCellNum, outputCellNum;
     
     //Weight and biases
     float** forgetGateWeight, **inputGateWeight, **candidateValueGateWeight, **outputGateWeight, **outputLayerWeight;
