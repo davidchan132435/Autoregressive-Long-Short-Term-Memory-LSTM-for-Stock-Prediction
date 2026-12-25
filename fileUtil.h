@@ -28,4 +28,11 @@ ParamInfo* getParam(char* filepath);
 
 InputInfo* getInput(char* filepath);
 
+//Count number of data in input.txt
+int countData(char* filepath);
+
+//Count input dimension in input.txt
+int findInputDim(char* filepath);
+
+
 #endif

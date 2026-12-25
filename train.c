@@ -539,18 +539,17 @@ void resetGradients(LSTMNetwork* n){
         }
    }
 }
-int main(){
-    printf("[TEST]\n");
-    TestCaseInfo* info = getTestCases("text/train.txt");
-    printf("[TEST]\n");
-    LSTMNetwork* n = initNetwork(info->inputLength, info->hiddenLength, info->outputLength, info->inputCellNum, info->outputCellNum);
-    printf("[TEST]\n");
+
+int train(char* src, int testCount, int inputCellNum, int outputCellNum, int inputLength, int outputLength, int hiddenLength, int epoch, float learningRate){
+    TestCaseInfo* info = getTestCases("src");
+    
+    LSTMNetwork* n = initNetwork(inputLength, hiddenLength, outputLength, inputCellNum, outputCellNum);
     LSTMCell* c = initCell(n, NULL, 1, 0);
     
-    for(int i = 0;i<info->inputCellNum-1;i++){
+    for(int i = 0;i<inputCellNum-1;i++){
         addCell(c, n, NULL, 1, 0);
     }
-    for(int i = 0;i<info->outputCellNum;i++){
+    for(int i = 0;i<outputCellNum;i++){
         addCell(c,n,NULL, 0,1);
     }
     
@@ -561,7 +560,7 @@ int main(){
 
     for(int i = 0;i<200;i++){
         error = 0;
-        for(int j = 0;j<info->testCases;j++){
+        for(int j = 0;j<testCount;j++){
             insertTestCase(info, c, j);
             forwardPropagation(c, n);
             error += findError(c,n,info->output[j]);

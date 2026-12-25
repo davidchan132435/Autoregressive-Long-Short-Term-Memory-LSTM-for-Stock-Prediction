@@ -9,3 +9,9 @@
     - Using normalization then doing the division operation
     - Somehow there is a 15000% increase -> gradient explosion...
 
+-Troubling adding file input format
+    - Input and output dimension difference
+    - What does the user input?
+    - What is the answer key?
+    - What will the model gives?
+    * Ask the user to put what you want to predict on the leftmost columns

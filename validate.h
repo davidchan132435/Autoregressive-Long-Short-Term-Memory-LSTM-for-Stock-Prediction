@@ -23,5 +23,6 @@ typedef struct LSTMCellTest{
 
 }LSTMCellTest;
 
-
+//Model testing
+int test();
 #endif

@@ -93,6 +93,7 @@ void printParam(char* filepath, int inputLength, int hiddenLength, int outputLen
 }
 
 
+
 TestCaseInfo* getTestCases(char* filepath){
     FILE* fptr = fopen(filepath,"r");
     if(!fptr) exit(-1);
@@ -383,4 +384,39 @@ InputInfo* getInput(char* filepath){
 
     fclose(fptr);
     return input;
+}
+
+//Count number of data in input.txt
+int countData(char* filepath){
+    FILE* fptr = fopen(filepath, "r");
+    if(!fptr){
+        printf("NO FILE EXISTS\n");
+        exit(-1);
+    }
+    char string[1000];
+    char* eptr;
+    int count = 0;
+    fgets(string,sizeof(string),fptr);
+    while(fgets(string,sizeof(string),fptr) != NULL){
+        count += 1;
+    }
+    fclose(fptr);
+    return count;
+}
+
+//Count input dimension in input.txt
+int findInputDim(char* filepath){
+     FILE* fptr = fopen(filepath, "r");
+    if(!fptr){
+        printf("NO FILE EXISTS\n");
+        exit(-1);
+    }
+    char string[1000];
+    char* eptr;
+    int count = 1;
+    fgets(string,sizeof(string),fptr);
+    strtok(string," ");
+    while(strtok(NULL, " ")) count++;
+    fclose(fptr);
+    return count;
 }

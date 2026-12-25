@@ -1,15 +1,7 @@
-trainFile := train.c mathUtil.c fileUtil.c
-testFile := validate.c mathUtil.c fileUtil.c
-deployFile := deploy.c mathUtil.c fileUtil.c
+trainFile := train.c mathUtil.c fileUtil.c main.c validate.c
 
 train: ${trainFile}
-	@${CC} ${trainFile} -o ./executableFiles/train.exe -lm -g
-	@./executableFiles/train.exe
+	${CC} ${trainFile} -o ./lstm.exe -lm -g
 
-test: ${testFile}
-	@${CC} ${testFile} -o ./executableFiles/test.exe -lm -g
-	@./executableFiles/test.exe
-
-deploy: ${deployFile}
-	@${CC} ${deployFile} -o ./executableFiles/deploy.exe -lm -g
-	@./executableFiles/deploy.exe
+clean:
+	rm ./lstm.exe
