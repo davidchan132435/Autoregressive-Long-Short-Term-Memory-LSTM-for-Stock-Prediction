@@ -1,2 +1,0 @@
-Input_Vector_Length: 2
-Output_Vector_Length: 2

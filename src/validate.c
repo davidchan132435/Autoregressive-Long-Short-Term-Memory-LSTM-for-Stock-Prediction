@@ -223,7 +223,6 @@ int test(char* src, char* paramSrc){
         }
         free(testCases->output[i]); testCases->output[i] = NULL;
     }
-    printf("[TEST]\n");
     free(testCases->output);
     free(testCases);
     free(param);
