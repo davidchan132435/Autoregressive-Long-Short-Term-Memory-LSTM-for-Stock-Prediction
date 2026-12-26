@@ -10,6 +10,7 @@ typedef struct{
 
 typedef struct{
     int inputLength, hiddenLength, outputLength;
+    int nextLine, testCases, inputCellNum, outputCellNum;
     float** forgetGateWeight, **inputGateWeight, **candidateValueGateWeight, **outputGateWeight, **outputLayerWeight;
     float* forgetGateBias, *inputGateBias, *candidateValueGateBias, *outputGateBias, *outputLayerBias;
 }ParamInfo;
@@ -20,9 +21,9 @@ typedef struct{
 }InputInfo;
 
 //Print parameters in file
-void printParam(char* filepath, int inputLength, int hiddenLength, int outputLength, float** forgetGateWeight, float** inputGateWeight, float **candidateValueGateWeight, float** outputGateWeight, float** outputLayerWeight, float* forgetGateBias, float* inputGateBias, float* candidateValueGateBias, float* outputGateBias, float* outputLayerBias);
+void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, int outputCellNum, int inputLength, int hiddenLength, int outputLength, float** forgetGateWeight, float** inputGateWeight, float **candidateValueGateWeight, float** outputGateWeight, float** outputLayerWeight, float* forgetGateBias, float* inputGateBias, float* candidateValueGateBias, float* outputGateBias, float* outputLayerBias);
 
-TestCaseInfo* getTestCases(char* filepath);
+TestCaseInfo* getTestCases(char* filepath, int offset, int dataCount, int inputLength, int hiddenLength, int outputLength, int inputCellNum, int outputCellNum);
 
 ParamInfo* getParam(char* filepath);
 

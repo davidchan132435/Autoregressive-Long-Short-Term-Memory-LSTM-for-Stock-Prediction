@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pure C LSTM — HKEX 1299.HK Evaluation Data</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .tab-btn.active { background: #1e293b; color: #f8fafc; border-color: #6366f1; }
+    .pill-btn.active { background: #4f46e5; color: #ffffff; border-color: #6366f1; }
+    .fade-in { animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    textarea::-webkit-scrollbar, .table-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    textarea::-webkit-scrollbar-thumb, .table-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-gradient-to-b from-slate-900 to-slate-950">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">HKEX 1299.HK (AIA Group)</span>
+        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Latest Full Run: n = 786</span>
+        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-800 text-slate-300 border border-slate-700">seq=10 · pred=1 · hidden=6 · lr=0.006 · 275 epochs</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        Pure C LSTM — Evaluation Data Dashboard
+      </h1>
+      <p class="mt-2 text-slate-300 max-w-3xl text-sm leading-relaxed">
+        Out-of-sample benchmark comparison across your full 3,976-row dataset (8:2 split), earlier 200-day runs, and the zero-return (<code class="text-amber-300">0.0</code>) baseline — plus an interactive analyzer where you can paste or upload your raw output to explore every trading day.
+      </p>
+
+      <!-- Hero KPI Cards (Latest n=786 Run) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4">
+          <div class="text-xs font-medium text-slate-400">Latest Test MAE (n=786)</div>
+          <div class="mt-1 text-2xl font-bold text-amber-300 mono">0.014795</div>
+          <div class="text-xs text-slate-400 mt-1">Zero BL: <span class="mono text-slate-200">0.014752</span> (+0.000070)</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4">
+          <div class="text-xs font-medium text-slate-400">Latest Test RMSE (n=786)</div>
+          <div class="mt-1 text-2xl font-bold text-white mono">0.020165</div>
+          <div class="text-xs text-slate-400 mt-1">Zero BL: <span class="mono text-slate-200">0.020110</span> (+0.000041)</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4">
+          <div class="text-xs font-medium text-slate-400">Calibration (R²)</div>
+          <div class="mt-1 text-2xl font-bold text-emerald-400 mono">0.009412</div>
+          <div class="text-xs text-emerald-400 mt-1">Up from -0.0669 / -0.1984</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4">
+          <div class="text-xs font-medium text-slate-400">Mean Bias / % Negative</div>
+          <div class="mt-1 text-2xl font-bold text-indigo-300 mono">-0.002487</div>
+          <div class="text-xs text-slate-400 mt-1">95.3% neg · Dir = 50.8%</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="flex flex-wrap gap-2 mt-6" role="tablist">
+        <button data-tab="benchmarks" class="tab-btn active px-4 py-2 text-sm font-medium rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">
+          Run Comparison (n=786)
+        </button>
+        <button data-tab="explorer" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">
+          Day-by-Day Explorer &amp; Paste Tool
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+    <!-- TAB 1: BENCHMARKS -->
+    <section id="tab-benchmarks" class="tab-panel fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Comparison Chart -->
+        <div class="lg:col-span-2 rounded-xl bg-slate-900/90 border border-slate-800 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Progress Across Evaluation Runs</h2>
+              <p id="comp-subtitle" class="text-xs text-slate-400 mt-0.5">Comparing out-of-sample MAE and RMSE against zero-return baselines.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="comp-modes">
+              <button data-mode="error" class="pill-btn active px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">MAE / RMSE</button>
+              <button data-mode="r2" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">R²</button>
+              <button data-mode="bias" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">Mean Bias</button>
+              <button data-mode="neg" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">% Negative</button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="comparisonChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Spread / Calibration Card -->
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col">
+          <h2 class="text-base font-bold text-white">Distribution Range (Latest n=786)</h2>
+          <p class="text-xs text-slate-400 mt-0.5 mb-4">Model predictions stay tightly bounded around zero while actual returns show heavy tails.</p>
+          <div class="relative h-52 flex-1">
+            <canvas id="rangeChart"></canvas>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Pred Min / Max</span><span class="mono text-indigo-300">-0.008738 to +0.00388</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Pred Std Dev</span><span class="mono text-indigo-300">0.001284</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Act Min / Max</span><span class="mono text-amber-300">-0.114836 to +0.074687</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Act Std Dev</span><span class="mono text-amber-300">0.020005</span></div>
+          </div>
+        </div>
+      </div>
+      <!--TODO: VERIFY DATA FROM HERE-->
+      <!-- Full Verified Metrics Table -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5 overflow-hidden">
+        <h2 class="text-base sm:text-lg font-bold text-white mb-1">Verified HKEX 1299.HK Benchmark Summary</h2>
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pr-4">Metric</th>
+                <th class="py-2.5 px-3 text-right text-emerald-300">Latest Run (n=786)</th>
+                <th class="py-2.5 px-3 text-right">Zero BL (n=786)</th>
+                <th class="py-2.5 px-3 text-right">Run #1 (n=200)</th>
+                <th class="py-2.5 px-3 text-right">Run #2 (n=200)</th>
+                <th class="py-2.5 pl-3 text-right">Zero BL (n=200)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 mono text-xs sm:text-sm">
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">MAE</td><td class="py-2.5 px-3 text-right text-emerald-300 font-semibold">0.014795</td><td class="py-2.5 px-3 text-right text-slate-300">0.014752</td><td class="py-2.5 px-3 text-right text-slate-300">0.014832</td><td class="py-2.5 px-3 text-right text-slate-300">0.015630</td><td class="py-2.5 pl-3 text-right text-slate-400">0.014351</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">RMSE</td><td class="py-2.5 px-3 text-right text-emerald-300 font-semibold">0.020165</td><td class="py-2.5 px-3 text-right text-slate-300">0.020110</td><td class="py-2.5 px-3 text-right text-slate-300">0.020309</td><td class="py-2.5 px-3 text-right text-slate-300">0.021524</td><td class="py-2.5 pl-3 text-right text-slate-400">0.019684</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">R²</td><td class="py-2.5 px-3 text-right text-emerald-300 font-semibold">0.009411</td><td class="py-2.5 px-3 text-right text-slate-500">—</td><td class="py-2.5 px-3 text-right text-slate-300">-0.0669</td><td class="py-2.5 px-3 text-right text-slate-300">-0.1984</td><td class="py-2.5 pl-3 text-right text-slate-500">—</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">Directional Accuracy</td><td class="py-2.5 px-3 text-right text-slate-200">50.8%</td><td class="py-2.5 px-3 text-right text-slate-500">—</td><td class="py-2.5 px-3 text-right text-indigo-300">53.6%</td><td class="py-2.5 px-3 text-right text-slate-300">53.1%</td><td class="py-2.5 pl-3 text-right text-slate-500">—</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">Pred Mean</td><td class="py-2.5 px-3 text-right text-emerald-300 font-semibold">-0.002487</td><td class="py-2.5 px-3 text-right text-slate-400">0.000000</td><td class="py-2.5 px-3 text-right text-slate-300">-0.004003</td><td class="py-2.5 px-3 text-right text-rose-300">-0.007760</td><td class="py-2.5 pl-3 text-right text-slate-400">0.000000</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">Pred Std Dev</td><td class="py-2.5 px-3 text-right text-slate-200">0.001284</td><td class="py-2.5 px-3 text-right text-slate-400">0.000000</td><td class="py-2.5 px-3 text-right text-slate-300">0.004030</td><td class="py-2.5 px-3 text-right text-slate-300">0.001880</td><td class="py-2.5 pl-3 text-right text-slate-400">0.000000</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">% Negative Predictions</td><td class="py-2.5 px-3 text-right text-emerald-300 font-semibold">95.3%</td><td class="py-2.5 px-3 text-right text-slate-500">—</td><td class="py-2.5 px-3 text-right text-amber-300">87.5%</td><td class="py-2.5 px-3 text-right text-rose-300">98.5%</td><td class="py-2.5 pl-3 text-right text-slate-500">—</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">Actual Mean / % Neg</td><td class="py-2.5 px-3 text-right text-slate-300">+0.000392 / 50.51%</td><td class="py-2.5 px-3 text-right text-slate-500">—</td><td class="py-2.5 px-3 text-right text-slate-300">+0.000934 / 53.1%</td><td class="py-2.5 px-3 text-right text-slate-300">+0.000934 / 53.1%</td><td class="py-2.5 pl-3 text-right text-slate-500">—</td></tr>
+              <tr><td class="py-2.5 pr-4 font-sans text-slate-200">Non-Zero Actual Days</td><td class="py-2.5 px-3 text-right text-slate-300">767 / 786</td><td class="py-2.5 px-3 text-right text-slate-500">—</td><td class="py-2.5 px-3 text-right text-slate-300">192 / 200</td><td class="py-2.5 px-3 text-right text-slate-300">192 / 200</td><td class="py-2.5 pl-3 text-right text-slate-500">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Run Configuration & Takeaways -->
+      <div class="grid grid-cols-1 md:grid-cols-1 gap-4">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5">
+          <h3 class="text-sm font-bold text-white mb-2">Latest Run Configuration</h3>
+          <div class="grid grid-cols-2 gap-y-2 text-xs">
+            <span class="text-slate-400">Dataset rows</span><span class="mono text-slate-200">3,976 (8:2 split)</span>
+            <span class="text-slate-400">Test windows</span><span class="mono text-slate-200">786 (767 non-zero)</span>
+            <span class="text-slate-400">Sequence length</span><span class="mono text-slate-200">10</span>
+            <span class="text-slate-400">Prediction length</span><span class="mono text-slate-200">1</span>
+            <span class="text-slate-400">Output dimension</span><span class="mono text-slate-200">1</span>
+            <span class="text-slate-400">Hidden dimension</span><span class="mono text-slate-200">6</span>
+            <span class="text-slate-400">Learning rate</span><span class="mono text-slate-200">0.006</span>
+            <span class="text-slate-400">Training epochs</span><span class="mono text-slate-200">275</span>
+          </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: DAY-BY-DAY EXPLORER & PASTE TOOL -->
+    <section id="tab-explorer" class="tab-panel hidden fade-in space-y-6">
+      <!-- Data Source Banner + Loader -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Interactive Raw Results Analyzer</h2>
+            <p id="explorer-source-label" class="text-xs text-amber-300 mt-0.5">
+              Currently displaying verified 200-day Run #1 sample. Paste or upload your terminal output below to inspect every day live.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+              Upload .txt / .csv
+              <input type="file" id="fileInput" accept=".txt,.csv,.tsv" class="hidden" />
+            </label>
+            <button id="loadSampleBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-500/40 bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 transition">
+              Reset to 200-Day Sample
+            </button>
+          </div>
+        </div>
+        <textarea id="pasteInput" rows="4" placeholder="Paste your PREDICT   ACTUAL   ABSOLUTE ERROR rows here (headers are skipped automatically)..."
+          class="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+          <span id="parseStatus" class="text-xs text-slate-400">Supports space-, tab-, or comma-separated columns (PREDICT, ACTUAL).</span>
+          <button id="analyzeBtn" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition">
+            Analyze Pasted Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Computed KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">Rows (Non-Zero)</div>
+          <div id="live-n" class="text-base font-bold mono text-white mt-0.5">—</div>
+        </div>
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">MAE (vs 0.0 BL)</div>
+          <div id="live-mae" class="text-base font-bold mono text-amber-300 mt-0.5">—</div>
+        </div>
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">RMSE</div>
+          <div id="live-rmse" class="text-base font-bold mono text-white mt-0.5">—</div>
+        </div>
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">R²</div>
+          <div id="live-r2" class="text-base font-bold mono text-emerald-400 mt-0.5">—</div>
+        </div>
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">Correlation (r)</div>
+          <div id="live-r" class="text-base font-bold mono text-indigo-300 mt-0.5">—</div>
+        </div>
+        <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400">Dir Acc / % Neg</div>
+          <div id="live-dir" class="text-base font-bold mono text-slate-200 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Interactive Chart -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex flex-wrap gap-1.5" id="explorer-modes">
+            <button data-mode="line" class="pill-btn active px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">Pred vs Actual</button>
+            <button data-mode="pred" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">Pred Zoomed</button>
+            <button data-mode="error" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">Abs Error</button>
+            <button data-mode="scatter" class="pill-btn px-3 py-1.5 text-xs font-medium rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition">Scatter</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="explorer-ranges">
+            <button data-range="all" class="pill-btn active px-2.5 py-1 text-xs rounded border border-slate-700 bg-slate-800 text-slate-200 transition">All</button>
+            <button data-range="first50" class="pill-btn px-2.5 py-1 text-xs rounded border border-slate-700 bg-slate-800 text-slate-200 transition">First 50</button>
+            <button data-range="last50" class="pill-btn px-2.5 py-1 text-xs rounded border border-slate-700 bg-slate-800 text-slate-200 transition">Last 50</button>
+          </div>
+        </div>
+        <div class="relative h-80">
+          <canvas id="explorerChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Filterable / Sortable Data Table -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h3 class="text-sm font-bold text-white">Row-by-Row Table <span id="tableCount" class="text-xs font-normal text-slate-400"></span></h3>
+          <div class="flex flex-wrap gap-2">
+            <select id="dirFilter" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="all">All Days</option>
+              <option value="hit">Direction Match</option>
+              <option value="miss">Direction Miss</option>
+              <option value="zero">Zero Actual Return</option>
+            </select>
+            <select id="sortOrder" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="idx-asc">Day Index (Asc)</option>
+              <option value="err-desc">Largest Abs Error</option>
+              <option value="act-desc">Highest Actual Return</option>
+              <option value="act-asc">Lowest Actual Return</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-96 table-scroll">
+          <table class="w-full text-xs mono text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400 uppercase">
+              <tr>
+                <th class="py-2 pr-3">Day</th>
+                <th class="py-2 px-3 text-right">Predicted</th>
+                <th class="py-2 px-3 text-right">Actual</th>
+                <th class="py-2 px-3 text-right">Abs Error</th>
+                <th class="py-2 pl-3 text-right font-sans">Direction</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2 text-xs text-slate-500 flex flex-wrap justify-between gap-2">
+    <span>Pure C LSTM Evaluation Dashboard · HTML Generated by Gemini</span>
+    <span class="mono">HKEX 1299.HK · Synthetic test_20.txt</span>
+  </footer>
+
+<script>
+// === VERIFIED 200-DAY RUN #1 DATA ([pred, actual]) ===
+const SAMPLE_200 = [
+  [-0.011971,-0.019425],[-0.011474,0.004717],[-0.006169,-0.002819],[-0.003029,0.000000],[-0.006013,0.000000],
+  [-0.003513,-0.026454],[-0.003443,0.017392],[-0.000817,0.022431],[-0.001131,-0.013583],[0.001632,0.020127],
+  [0.004693,0.012462],[-0.000436,0.034870],[-0.000710,0.021806],[-0.000077,0.047528],[-0.001424,0.061110],
+  [-0.006557,0.008725],[-0.006697,0.026817],[-0.003694,0.033697],[-0.002595,0.018748],[-0.004172,-0.020000],
+  [-0.008183,0.000000],[-0.006783,0.025305],[-0.002749,0.022291],[-0.004892,0.003115],[-0.010148,-0.023289],
+  [-0.008940,0.004769],[-0.008882,0.033228],[-0.009777,-0.002295],[-0.005188,-0.038374],[-0.006034,-0.005588],
+  [-0.006442,-0.010432],[-0.007683,-0.019464],[-0.005933,0.021503],[-0.007243,-0.001618],[-0.008689,-0.000981],
+  [-0.007028,-0.009934],[-0.007000,0.010868],[-0.008122,-0.009924],[-0.009200,-0.015873],[-0.009486,0.004243],
+  [-0.007184,-0.001690],[-0.008986,-0.011854],[-0.007381,-0.019710],[-0.007425,-0.015733],[-0.004592,0.005331],
+  [-0.006338,-0.019434],[-0.006819,0.000000],[-0.007171,-0.005406],[-0.007728,0.019925],[-0.008130,-0.006217],
+  [-0.009692,-0.002680],[-0.008381,-0.006272],[-0.008039,-0.008117],[-0.005385,-0.010001],[-0.006574,-0.022035],
+  [-0.008728,-0.004697],[-0.008895,-0.010376],[-0.006215,0.013344],[-0.004895,-0.006585],[-0.000487,-0.019884],
+  [-0.000841,-0.015460],[-0.004185,0.009815],[-0.009074,0.010689],[-0.005491,0.043270],[-0.005854,0.024883],
+  [-0.006786,-0.003596],[-0.006758,-0.032494],[-0.006513,0.017728],[-0.010557,0.000000],[-0.009519,-0.007332],
+  [-0.005428,-0.006463],[-0.003517,-0.001858],[-0.004289,-0.039107],[-0.005463,-0.014536],[-0.004842,0.016717],
+  [-0.008201,0.015473],[-0.004335,0.002858],[-0.007659,-0.002850],[-0.004625,0.007623],[-0.005289,-0.024577],
+  [-0.004152,0.018411],[-0.006081,-0.023785],[-0.004001,0.015594],[-0.006703,-0.001921],[-0.006381,0.011541],
+  [-0.004707,-0.013310],[-0.004865,0.014450],[-0.004568,-0.017093],[-0.006413,-0.003866],[0.001319,0.008729],
+  [-0.002320,-0.000959],[-0.002286,0.002886],[-0.002758,-0.013438],[-0.005149,0.059338],[-0.003959,0.000918],
+  [-0.005058,0.011929],[-0.005338,0.009065],[-0.005576,-0.008084],[-0.006076,0.009057],[-0.003603,-0.004489],
+  [-0.004853,-0.006312],[-0.005517,-0.006356],[-0.005447,-0.009130],[-0.000604,0.013824],[-0.003440,-0.010172],
+  [-0.003844,-0.009261],[-0.003487,-0.005606],[-0.000803,0.036653],[0.000969,-0.005440],[-0.002057,-0.001821],
+  [-0.000118,0.004564],[-0.000619,0.026364],[0.002932,0.031885],[0.007590,-0.002575],[0.003061,0.026680],
+  [0.003306,0.016763],[-0.001817,0.048640],[0.001312,0.074687],[-0.005036,0.019020],[-0.015259,0.036612],
+  [-0.007282,-0.006234],[-0.001492,0.039025],[-0.003681,-0.032194],[-0.006971,-0.103257],[-0.005566,0.006182],
+  [-0.005483,0.030722],[-0.002382,-0.015649],[-0.004869,-0.036337],[-0.004742,-0.007070],[-0.003747,-0.011076],
+  [-0.002345,0.014402],[-0.000945,-0.022084],[-0.002283,-0.009678],[-0.002743,-0.000813],[-0.005153,0.008965],
+  [-0.003316,0.015348],[-0.001542,-0.003979],[-0.002487,-0.001597],[-0.001071,-0.020797],[-0.005172,0.004083],
+  [-0.002076,0.013021],[-0.002170,-0.004819],[-0.004616,0.012105],[-0.005923,-0.027911],[-0.003830,0.013948],
+  [-0.005152,0.002427],[-0.005403,-0.022601],[-0.002730,-0.025599],[-0.002010,0.000000],[-0.001710,-0.019490],
+  [-0.003119,-0.018152],[-0.003450,0.003523],[-0.001993,0.003505],[-0.001144,0.003498],[0.000229,-0.009580],
+  [-0.001570,-0.007038],[-0.001611,0.003545],[-0.002116,0.007942],[-0.001560,0.017512],[-0.003067,-0.002582],
+  [-0.004170,0.003453],[-0.000982,-0.004299],[-0.000065,0.004318],[0.001017,-0.011178],[-0.002907,-0.015652],
+  [-0.003034,0.016785],[-0.004882,0.011297],[-0.005397,0.018897],[-0.003756,-0.019391],[-0.001612,-0.006019],
+  [-0.002786,-0.022490],[-0.001733,-0.024781],[-0.000147,-0.007260],[0.001391,0.008227],[-0.000947,-0.009971],
+  [-0.000965,0.003663],[-0.001349,0.011861],[-0.027177,0.022543],[-0.019121,-0.007057],[-0.009891,0.000000],
+  [-0.003071,0.000000],[0.000258,-0.017760],[-0.000189,0.003617],[0.000196,-0.004506],[0.000272,-0.010860],
+  [0.002533,-0.015554],[0.002987,-0.013939],[0.004713,-0.008485],[0.003443,-0.008553],[0.003131,0.011505],
+  [0.003307,0.006635],[0.000267,0.020716],[-0.001188,0.003690],[0.000995,0.008270],[-0.000975,0.011853],
+  [0.000725,-0.014417],[-0.001376,-0.013711],[0.000311,0.011122],[-0.002412,-0.014662],[-0.001098,0.009300]
+];
+
+let activeRows = SAMPLE_200.map(([p, a], i) => ({ idx: i + 1, pred: p, actual: a, err: Math.abs(p - a) }));
+let compMode = 'error';
+let explorerMode = 'line';
+let explorerRange = 'all';
+
+let comparisonChart = null;
+let rangeChart = null;
+let explorerChart = null;
+let syntheticChart = null;
+
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(51, 65, 85, 0.5)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// === TAB 1: COMPARISON CHARTS ===
+function drawComparisonChart() {
+  const ctx = document.getElementById('comparisonChart').getContext('2d');
+  if (comparisonChart) comparisonChart.destroy();
+  const sub = document.getElementById('comp-subtitle');
+
+  let config;
+  if (compMode === 'error') {
+    config = {
+      type: 'bar',
+      data: {
+        labels: ['Latest (n=786)', 'Zero BL (n=786)', 'Run #1 (n=200)', 'Run #2 (n=200)', 'Zero BL (n=200)'],
+        datasets: [
+          { label: 'MAE', data: [0.014795, 0.014752, 0.014832, 0.015630, 0.014351], backgroundColor: 'rgba(99, 102, 241, 0.8)', borderRadius: 6 },
+          { label: 'RMSE', data: [0.020165, 0.020110, 0.020309, 0.021524, 0.019684], backgroundColor: 'rgba(245, 158, 11, 0.8)', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: true, max: 0.025, ticks: { callback: v => v.toFixed(3) } } }
+      }
+    };
+  } else if (compMode === 'r2') {
+    config = {
+      type: 'bar',
+      data: {
+        labels: ['Run #2 (n=200)', 'Run #1 (n=200)', 'Latest (n=786)'],
+        datasets: [{
+          label: 'Out-of-Sample R²',
+          data: [-0.1984, -0.0669, 0.00941],
+          backgroundColor: ['rgba(244, 63, 94, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(16, 185, 129, 0.85)'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { min: -0.22, max: 0.02, ticks: { callback: v => v.toFixed(2) } } }
+      }
+    };
+  } else if (compMode === 'bias') {
+    config = {
+      type: 'bar',
+      data: {
+        labels: ['Run #2 Pred', 'Run #1 Pred', 'Latest Pred (n=786)', 'Actual Mean (n=786)'],
+        datasets: [{
+          label: 'Mean Daily Return',
+          data: [-0.007760, -0.004003, -0.002487, 0.000392],
+          backgroundColor: ['rgba(244, 63, 94, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(99, 102, 241, 0.85)', 'rgba(16, 185, 129, 0.85)'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { min: -0.009, max: 0.002, ticks: { callback: v => v.toFixed(4) } } }
+      }
+    };
+  } else {
+    config = {
+      type: 'bar',
+      data: {
+        labels: ['Run #2 (n=200)', 'Run #1 (n=200)', 'Latest (n=786)', 'Actual Base Rate (n=786)'],
+        datasets: [{
+          label: '% Negative',
+          data: [98.5, 87.5, 95.3, 50.5],
+          backgroundColor: ['rgba(244, 63, 94, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(99, 102, 241, 0.85)', 'rgba(16, 185, 129, 0.85)'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 105, ticks: { callback: v => v + '%' } } }
+      }
+    };
+  }
+  comparisonChart = new Chart(ctx, config);
+}
+
+function drawRangeChart() {
+  const ctx = document.getElementById('rangeChart').getContext('2d');
+  if (rangeChart) rangeChart.destroy();
+  rangeChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Predicted (n=786)', 'Actual (n=786)'],
+      datasets: [{
+        label: 'Min–Max Range',
+        data: [[-0.008738, 0.003880], [-0.114836, 0.074687]],
+        backgroundColor: ['rgba(99, 102, 241, 0.85)', 'rgba(245, 158, 11, 0.75)'],
+        borderRadius: 6,
+        barThickness: 28
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: c => `Range: ${c.raw[0].toFixed(4)} to ${c.raw[1].toFixed(4)}`
+          }
+        }
+      },
+      scales: { x: { min: -0.125, max: 0.085, ticks: { callback: v => v.toFixed(2) } } }
+    }
+  });
+}
+
+// === TAB 2: STATS + EXPLORER ===
+function computeStats(rows) {
+  const n = rows.length;
+  if (!n) return null;
+  let mae = 0, sq = 0, blMae = 0, pSum = 0, aSum = 0, negP = 0, nonZero = 0, dirHit = 0;
+  for (const r of rows) {
+    mae += r.err;
+    sq += (r.pred - r.actual) ** 2;
+    blMae += Math.abs(r.actual);
+    pSum += r.pred;
+    aSum += r.actual;
+    if (r.pred < 0) negP++;
+    if (r.actual !== 0) {
+      nonZero++;
+      if ((r.pred > 0 && r.actual > 0) || (r.pred < 0 && r.actual < 0)) dirHit++;
+    }
+  }
+  const pMean = pSum / n, aMean = aSum / n;
+  let ssTot = 0, cov = 0, pVar = 0, aVar = 0;
+  for (const r of rows) {
+    const dp = r.pred - pMean, da = r.actual - aMean;
+    ssTot += da * da;
+    cov += dp * da;
+    pVar += dp * dp;
+    aVar += da * da;
+  }
+  const r2 = ssTot > 0 ? 1 - sq / ssTot : 0;
+  const corr = (pVar > 0 && aVar > 0) ? cov / Math.sqrt(pVar * aVar) : 0;
+  return {
+    n, nonZero,
+    mae: mae / n,
+    blMae: blMae / n,
+    rmse: Math.sqrt(sq / n),
+    r2, corr,
+    dirAcc: nonZero > 0 ? (dirHit / nonZero) * 100 : 0,
+    pctNeg: (negP / n) * 100
+  };
+}
+
+function updateLiveKPIs() {
+  const s = computeStats(activeRows);
+  if (!s) return;
+  document.getElementById('live-n').textContent = `${s.n} (${s.nonZero})`;
+  document.getElementById('live-mae').textContent = `${s.mae.toFixed(5)} (${s.blMae.toFixed(5)})`;
+  document.getElementById('live-rmse').textContent = s.rmse.toFixed(6);
+  document.getElementById('live-r2').textContent = s.r2.toFixed(4);
+  document.getElementById('live-r').textContent = (s.corr >= 0 ? '+' : '') + s.corr.toFixed(4);
+  document.getElementById('live-dir').textContent = `${s.dirAcc.toFixed(1)}% / ${s.pctNeg.toFixed(1)}%`;
+}
+
+function getSlicedRows() {
+  if (explorerRange === 'first50') return activeRows.slice(0, 50);
+  if (explorerRange === 'last50') return activeRows.slice(-50);
+  return activeRows;
+}
+
+function drawExplorerChart() {
+  const slice = getSlicedRows();
+  const ctx = document.getElementById('explorerChart').getContext('2d');
+  if (explorerChart) explorerChart.destroy();
+
+  const labels = slice.map(r => r.idx);
+  const showPoints = slice.length <= 120;
+
+  let config;
+  if (explorerMode === 'line') {
+    config = {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Actual Return', data: slice.map(r => r.actual), borderColor: 'rgba(245, 158, 11, 0.85)', borderWidth: 1.5, pointRadius: showPoints ? 2 : 0, tension: 0.1 },
+          { label: 'Predicted Return', data: slice.map(r => r.pred), borderColor: '#6366f1', borderWidth: 2, pointRadius: showPoints ? 2 : 0, tension: 0.1 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: { x: { title: { display: true, text: 'Test Day Index' }, ticks: { maxTicksLimit: 12 } } }
+      }
+    };
+  } else if (explorerMode === 'pred') {
+    config = {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Predicted Return (Zoomed)', data: slice.map(r => r.pred), borderColor: '#818cf8', backgroundColor: 'rgba(99, 102, 241, 0.12)', fill: true, borderWidth: 2, pointRadius: showPoints ? 2 : 0, tension: 0.15 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { x: { title: { display: true, text: 'Test Day Index' }, ticks: { maxTicksLimit: 12 } } }
+      }
+    };
+  } else if (explorerMode === 'error') {
+    config = {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Absolute Error', data: slice.map(r => r.err), backgroundColor: 'rgba(244, 63, 94, 0.65)', borderRadius: 2 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { x: { title: { display: true, text: 'Test Day Index' }, ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true } }
+      }
+    };
+  } else {
+    config = {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Day (Actual vs Predicted)', data: slice.map(r => ({ x: r.actual, y: r.pred })), backgroundColor: 'rgba(99, 102, 241, 0.6)', pointRadius: 3.5 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { title: { display: true, text: 'Actual Return' } },
+          y: { title: { display: true, text: 'Predicted Return' } }
+        }
+      }
+    };
+  }
+  explorerChart = new Chart(ctx, config);
+}
+
+function renderDataTable() {
+  const filter = document.getElementById('dirFilter').value;
+  const sort = document.getElementById('sortOrder').value;
+
+  let rows = activeRows.filter(r => {
+    const isZero = r.actual === 0;
+    const isHit = !isZero && ((r.pred > 0 && r.actual > 0) || (r.pred < 0 && r.actual < 0));
+    if (filter === 'hit') return isHit;
+    if (filter === 'miss') return !isZero && !isHit;
+    if (filter === 'zero') return isZero;
+    return true;
+  });
+
+  if (sort === 'err-desc') rows.sort((a, b) => b.err - a.err);
+  else if (sort === 'act-desc') rows.sort((a, b) => b.actual - a.actual);
+  else if (sort === 'act-asc') rows.sort((a, b) => a.actual - b.actual);
+  else rows.sort((a, b) => a.idx - b.idx);
+
+  document.getElementById('tableCount').textContent = `(${rows.length} rows shown)`;
+  const tbody = document.getElementById('dataTableBody');
+  tbody.innerHTML = rows.slice(0, 250).map(r => {
+    let badge = '<span class="text-slate-500 font-sans">Flat</span>';
+    if (r.actual !== 0) {
+      const hit = (r.pred > 0 && r.actual > 0) || (r.pred < 0 && r.actual < 0);
+      badge = hit
+        ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-sans">Match</span>'
+        : '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 font-sans">Miss</span>';
+    }
+    return `<tr>
+      <td class="py-1.5 pr-3 text-slate-400">${r.idx}</td>
+      <td class="py-1.5 px-3 text-right ${r.pred >= 0 ? 'text-emerald-300' : 'text-indigo-300'}">${r.pred.toFixed(6)}</td>
+      <td class="py-1.5 px-3 text-right ${r.actual >= 0 ? 'text-amber-300' : 'text-slate-300'}">${r.actual.toFixed(6)}</td>
+      <td class="py-1.5 px-3 text-right text-slate-300">${r.err.toFixed(6)}</td>
+      <td class="py-1.5 pl-3 text-right">${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function parseRawText(text) {
+  const lines = text.split(/\r?\n/);
+  const parsed = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split(/[\s,;]+/).map(Number);
+    if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+      parsed.push({
+        idx: parsed.length + 1,
+        pred: parts[0],
+        actual: parts[1],
+        err: parts.length >= 3 && Number.isFinite(parts[2]) ? parts[2] : Math.abs(parts[0] - parts[1])
+      });
+    }
+  }
+  return parsed;
+}
+
+// === TAB 3: SYNTHETIC CHART ===
+function drawSyntheticChart() {
+  const ctx = document.getElementById('syntheticChart').getContext('2d');
+  if (syntheticChart) syntheticChart.destroy();
+  syntheticChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Col 1', 'Col 2', 'Col 3', 'Overall (n=60)', 'Prev 6-Case Run'],
+      datasets: [
+        { label: 'MAE', data: [0.0269, 0.0094, 0.0264, 0.0209, 0.0623], backgroundColor: 'rgba(16, 185, 129, 0.8)', borderRadius: 6 },
+        { label: 'Max Error', data: [0.0778, 0.0342, 0.0689, 0.0778, 0.2445], backgroundColor: 'rgba(99, 102, 241, 0.65)', borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+// === EVENT LISTENERS ===
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById(`tab-${target}`).classList.remove('hidden');
+    if (target === 'benchmarks') { drawComparisonChart(); drawRangeChart(); }
+    if (target === 'explorer') { updateLiveKPIs(); drawExplorerChart(); renderDataTable(); }
+    if (target === 'synthetic') { drawSyntheticChart(); }
+  });
+});
+
+document.querySelectorAll('#comp-modes button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#comp-modes button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    compMode = btn.dataset.mode;
+    drawComparisonChart();
+  });
+});
+
+document.querySelectorAll('#explorer-modes button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#explorer-modes button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    explorerMode = btn.dataset.mode;
+    drawExplorerChart();
+  });
+});
+
+document.querySelectorAll('#explorer-ranges button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#explorer-ranges button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    explorerRange = btn.dataset.range;
+    drawExplorerChart();
+  });
+});
+
+document.getElementById('dirFilter').addEventListener('change', renderDataTable);
+document.getElementById('sortOrder').addEventListener('change', renderDataTable);
+
+function loadParsedData(rows, label) {
+  const status = document.getElementById('parseStatus');
+  if (!rows.length) {
+    status.textContent = 'No valid numeric rows found. Paste rows with PREDICT and ACTUAL columns.';
+    status.className = 'text-xs text-rose-400';
+    return;
+  }
+  activeRows = rows;
+  document.getElementById('explorer-source-label').textContent = label;
+  document.getElementById('explorer-source-label').className = 'text-xs text-emerald-400 mt-0.5';
+  status.textContent = `Loaded ${rows.length} rows successfully.`;
+  status.className = 'text-xs text-emerald-400';
+  updateLiveKPIs();
+  drawExplorerChart();
+  renderDataTable();
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', () => {
+  const rows = parseRawText(document.getElementById('pasteInput').value);
+  loadParsedData(rows, `Showing your pasted dataset (${rows.length} rows analyzed live in browser).`);
+});
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('pasteInput').value = reader.result;
+    const rows = parseRawText(reader.result);
+    loadParsedData(rows, `Showing uploaded file "${file.name}" (${rows.length} rows).`);
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('loadSampleBtn').addEventListener('click', () => {
+  activeRows = SAMPLE_200.map(([p, a], i) => ({ idx: i + 1, pred: p, actual: a, err: Math.abs(p - a) }));
+  document.getElementById('explorer-source-label').textContent = 'Currently displaying verified 200-day Run #1 sample. Paste or upload your terminal output below to inspect every day live.';
+  document.getElementById('explorer-source-label').className = 'text-xs text-amber-300 mt-0.5';
+  document.getElementById('parseStatus').textContent = 'Reset to verified 200-day Run #1 sample.';
+  document.getElementById('parseStatus').className = 'text-xs text-slate-400';
+  document.getElementById('pasteInput').value = '';
+  updateLiveKPIs();
+  drawExplorerChart();
+  renderDataTable();
+});
+
+// === INITIAL RENDER ===
+drawComparisonChart();
+drawRangeChart();
+</script>
+</body>
+</html>

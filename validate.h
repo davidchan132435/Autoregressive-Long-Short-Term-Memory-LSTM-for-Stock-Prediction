@@ -23,6 +23,6 @@ typedef struct LSTMCellTest{
 
 }LSTMCellTest;
 
-//Model testing
-int test();
+//This is where user test their model
+int test(char* src, char* paramSrc);
 #endif

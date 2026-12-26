@@ -4,15 +4,15 @@
 #include "fileUtil.h"
 
 //Print parameters in file
-void printParam(char* filepath, int inputLength, int hiddenLength, int outputLength, float** forgetGateWeight, float** inputGateWeight, float **candidateValueGateWeight, float** outputGateWeight, float** outputLayerWeight, float* forgetGateBias, float* inputGateBias, float* candidateValueGateBias, float* outputGateBias, float* outputLayerBias){
+void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, int outputCellNum, int inputLength, int hiddenLength, int outputLength, float** forgetGateWeight, float** inputGateWeight, float **candidateValueGateWeight, float** outputGateWeight, float** outputLayerWeight, float* forgetGateBias, float* inputGateBias, float* candidateValueGateBias, float* outputGateBias, float* outputLayerBias){
     FILE* fptr = fopen(filepath, "w");
-
+    //printf("%d\n",nextLine);
     if(!fptr){
         printf("CANT FIND FILE\n");
         exit(-1);
     }
 
-    fprintf(fptr, "Input_Length: %d \nHidden_Length: %d\nOutput_Length: %d\n\n", inputLength, hiddenLength, outputLength);
+    fprintf(fptr, "Input_Length: %d \nHidden_Length: %d\nOutput_Length: %d\nTest_Case_Start_Line: %d\nTest_Cases: %d\nNumber_of_Input_Cell: %d\nNumber_of_Output_Cell: %d\n\n", inputLength, hiddenLength, outputLength, nextLine, testCase, inputCellNum, outputCellNum);
     
     fprintf(fptr, "Forget Gate Weight (%d, %d):\n",hiddenLength, hiddenLength + inputLength);
 
@@ -93,8 +93,7 @@ void printParam(char* filepath, int inputLength, int hiddenLength, int outputLen
 }
 
 
-
-TestCaseInfo* getTestCases(char* filepath){
+TestCaseInfo* getTestCases(char* filepath, int offset, int dataCount, int inputLength, int hiddenLength, int outputLength, int inputCellNum, int outputCellNum){
     FILE* fptr = fopen(filepath,"r");
     if(!fptr) exit(-1);
     char string[100];
@@ -102,33 +101,18 @@ TestCaseInfo* getTestCases(char* filepath){
     TestCaseInfo* res = (TestCaseInfo*)malloc(sizeof(TestCaseInfo));
 
     //Get test cases, input vector length, output vector length, number of input cells and number of output cells
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->testCases = atoi(strtok(NULL," "));
-
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->inputLength = atoi(strtok(NULL," "));
-
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->hiddenLength = atoi(strtok(NULL," "));
-
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->outputLength = atoi(strtok(NULL," "));
-
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->inputCellNum = atoi(strtok(NULL," "));
-
-    fgets(string,sizeof(string),fptr);
-    strtok(string," ");
-    res->outputCellNum = atoi(strtok(NULL," "));
+    res->testCases = dataCount - outputCellNum - inputCellNum + 1;
+    res->inputLength = inputLength;
+    res->hiddenLength = hiddenLength;
+    res->outputLength = outputLength;
+    res->inputCellNum = inputCellNum;
+    res->outputCellNum = outputCellNum;
     
     //Insert input case
     fgets(string,sizeof(string),fptr);
-    fgets(string,sizeof(string),fptr);
+    for(int i = 0; i < offset; i++) fgets(string,sizeof(string),fptr);
+    // //printf("[TEST] %s\n",string);
+
     float*** inputs = (float***)malloc(sizeof(float**) * res->testCases);
     for(int i = 0;i<res->testCases;i++){
         float** matrix = (float**)malloc(sizeof(float*) * res->inputCellNum);
@@ -139,24 +123,42 @@ TestCaseInfo* getTestCases(char* filepath){
         inputs[i] = matrix;
     }
 
+    //Insert first test case
     char* eptr;
-    for(int i = 0;i<res->testCases;i++){
-        for(int j = 0;j<res->inputCellNum;j++){
-            fgets(string,sizeof(string),fptr);
-
-            //Get the first entry in a row.
-            inputs[i][j][0] = strtod(strtok(string," "),&eptr);
-            for(int k = 1;k<res->inputLength;k++){
-                
-                inputs[i][j][k] = strtod(strtok(NULL," "),&eptr);
-                // printf("%d %d %d %.3f\n",i, j, k, inputs[i][j][k]);
-            }
+    
+    for(int i = 0; i < res->inputCellNum;i++){
+        fgets(string,sizeof(string),fptr);
+        inputs[0][i][0] = strtod(strtok(string," "),&eptr);
+         //printf("%.3f ", inputs[0][i][0]);
+        for(int j = 1; j < res->inputLength; j++){
+            inputs[0][i][j] = strtod(strtok(NULL," "),&eptr);
+            //printf("%.3f ", inputs[0][i][j]);
         }
+        //printf("\n");
+    }
+    //printf("\n");
+    //Insert second to last test cases
+    for(int i = 1;i < res->testCases ; i++){
+        //Copy the 2nd the last data in the previous testcase.
+        for(int j = 0; j < res->inputCellNum - 1 ; j++){
+            for(int k = 0;k<res->inputLength;k++){
+                inputs[i][j][k] = inputs[i-1][j+1][k];
+                //printf("%.6f ", inputs[i][j][k]);
+            }
+            //printf("\n");
+        }
+        //Append the new test case at the end
+        fgets(string,sizeof(string),fptr);
+        inputs[i][res->inputCellNum - 1][0] = strtod(strtok(string," "),&eptr);
+        //printf("%.3f ", inputs[i][res->inputCellNum - 1][0]);
+        for(int j = 1; j < res->inputLength;j++){
+            inputs[i][res->inputCellNum - 1][j] = strtod(strtok(NULL," "),&eptr); 
+            //printf("%.3f ", inputs[i][res->inputCellNum - 1][j]);
+        }
+        //printf("\n\n");
     }
 
-    //Insert output case
-    fgets(string,sizeof(string),fptr);
-    fgets(string,sizeof(string),fptr);
+    //Ground Truth Insertion
     float*** outputs = (float***)malloc(sizeof(float**) * res->testCases);
     for(int i = 0;i<res->testCases;i++){
         float** matrix = (float**)malloc(sizeof(float*) * res->outputCellNum);
@@ -167,17 +169,42 @@ TestCaseInfo* getTestCases(char* filepath){
         outputs[i] = matrix;
     }
 
-    for(int i = 0;i<res->testCases;i++){
-        for(int j = 0;j<res->outputCellNum;j++){
-            fgets(string,sizeof(string),fptr);
-
-            //Get the first entry in a row.
-            outputs[i][j][0] = strtod(strtok(string," "),&eptr);
-            for(int k = 1;k<res->outputLength;k++){
-                // printf("%d %d %d\n",i,j,k);
-                outputs[i][j][k] = strtod(strtok(NULL," "),&eptr);
-            }
+    //Set offset to the next data after the input.
+    fseek(fptr, 0, SEEK_SET);
+    for(int i = 0; i <= res->inputCellNum + offset; i++){
+        fgets(string,sizeof(string),fptr);
+    }
+    //Insert first test case
+    for(int i = 0; i < res->outputCellNum;i++){
+        fgets(string,sizeof(string),fptr);
+        outputs[0][i][0] = strtod(strtok(string," "),&eptr);
+        //printf("%.6f ", outputs[0][i][0]);
+        for(int j = 1; j < res->outputLength; j++){
+            outputs[0][i][j] = strtod(strtok(NULL," "),&eptr);
+            //printf("%.6f ", outputs[0][i][j]);
         }
+        //printf("\n");
+    }
+    //printf("\n");
+    //Insert second to last test cases
+    for(int i = 1;i < res->testCases ; i++){
+        //Copy the 2nd the last data in the previous testcase.
+        for(int j = 0; j < res->outputCellNum - 1 ; j++){
+            for(int k = 0;k<res->outputLength;k++){
+                outputs[i][j][k] = outputs[i-1][j+1][k];
+                //printf("%.6f ", outputs[i][j][k]);
+            }
+            //printf("\n");
+        }
+        //Append the new test case at the end
+        fgets(string,sizeof(string),fptr);
+        outputs[i][res->outputCellNum - 1][0] = strtod(strtok(string," "),&eptr);
+        //printf("%.6f ", outputs[i][res->outputCellNum - 1][0]);
+        for(int j = 1; j < res->outputLength;j++){
+            outputs[i][res->outputCellNum - 1][j] = strtod(strtok(NULL," "),&eptr); 
+            //printf("%.6f ", outputs[i][res->outputCellNum - 1][j]);
+        }
+        //printf("\n\n");
     }
 
     res->input = inputs;
@@ -205,8 +232,23 @@ ParamInfo* getParam(char* filepath){
     fgets(string,sizeof(string),fptr);
     strtok(string," ");
     param->outputLength = atoi(strtok(NULL," "));
+
+    fgets(string,sizeof(string),fptr);
+    strtok(string," ");
+    param->nextLine = atoi(strtok(NULL," "));
+
+    fgets(string,sizeof(string),fptr);
+    strtok(string," ");
+    param->testCases = atoi(strtok(NULL," "));
     
-    
+    fgets(string,sizeof(string),fptr);
+    strtok(string," ");
+    param->inputCellNum = atoi(strtok(NULL," "));
+
+    fgets(string,sizeof(string),fptr);
+    strtok(string," ");
+    param->outputCellNum = atoi(strtok(NULL," "));
+
     char* eptr;
     
     //Append Forget Gate Weight

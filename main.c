@@ -11,7 +11,7 @@
 void printError(){
     printf("[SYNTAX ERROR]: Please follow the following syntax.\n\n");
     printf("./lstm.exe train --data [string] --seq-len [int] --pred-len [int] --outputDim [int] --hiddenDim [int] --lr [float] --epochs [int] --split [float]\n");
-    printf("./lstm.exe eval --data [string] --model [string]\n\n");
+    printf("./lstm.exe eval --data [string] --model data/param.txt\n\n");
     printf("-=-=-=-=-=-=-=-=\n\n");
     printf("--data[string]: Filepath for training/testing dataset\n");
     printf("--seq-len[int]: Number of input cells of a model\n");
@@ -25,7 +25,7 @@ void printError(){
 }
 
 int main(int argc, char* argv[]){
-    int mode, inputCellNumber, outputCellLength, outputDim, hiddenDim, epoch;
+    int mode, inputCellNum, outputCellNum, outputDim, hiddenDim, epoch;
     float learningRate, split;
     char* source, *paramSource;
 
@@ -77,22 +77,23 @@ int main(int argc, char* argv[]){
         learningRate = strtod(argv[13], &eptr);
         split = strtod(argv[17], &eptr);
 
-         //Split data
+        //Split data
         int numberOfData = countData(source);
         int trainingData = numberOfData * split;
         int testData = numberOfData - trainingData;
-        int inputDimension = findInputDim(source);
+        int inputDim = findInputDim(source);
 
-        printf("%d %d %d %d\n", countData(source), trainingData, testData, inputDimension);
+        // getTestCases(source, 0, 10, inputDim, hiddenDim, outputDim, inputCellNum, outputCellNum);
+        train(source, trainingData, testData, inputCellNum, outputCellNum, inputDim, hiddenDim, outputDim, epoch, learningRate);
+        // printf("%d %d %d %d\n", countData(source), trainingData, testData, inputDim);
     }
     if(mode==1){
         source = argv[3];
         paramSource = argv[5];
+        // printf("TEST\n");
+        test(source, paramSource);
     }
 
-   
-
-    // train();
     // test();
     return 0;
 }

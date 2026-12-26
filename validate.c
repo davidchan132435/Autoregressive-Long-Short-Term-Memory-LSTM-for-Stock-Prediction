@@ -144,12 +144,12 @@ void freeCells(LSTMCellTest* c){
 }
 
 //This is where user test their model
-int test(){
-    
-    TestCaseInfo* testCases = getTestCases("data/validate.txt");
-    
-    ParamInfo* param = getParam("./data/param.txt");
+int test(char* src, char* paramSrc){
+    ParamInfo* param = getParam(paramSrc);
+
+    TestCaseInfo* testCases = getTestCases(src, param->nextLine, param->testCases, param->inputLength, param->hiddenLength, param->outputLength, param->inputCellNum, param->outputCellNum);
     InputInfo* input = (InputInfo*)malloc(sizeof(InputInfo));
+
     input->inputLength = testCases->inputLength;
     input->outputLength = testCases->outputLength;
     input->inputCellNum = testCases->inputCellNum;

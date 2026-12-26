@@ -61,7 +61,6 @@ float backpropagation(LSTMCell* cell, LSTMNetwork* n);
 //Using Stochastic Gradient Descent to update parameters
 void optimizer(LSTMNetwork* n, float learningRate);
 
-//This is where the model gets trained
-int train(char* src, int testCount, int inputCellNum, int outputCellNum, int inputLength, int outputLength, int hiddenLength, int epoch, float learningRate);
+int train(char* src, int trainingDataCount, int testDataCount, int inputCellNum, int outputCellNum, int inputLength, int hiddenLength, int outputLength , int epoch, float learningRate);
 
 #endif

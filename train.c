@@ -540,8 +540,9 @@ void resetGradients(LSTMNetwork* n){
    }
 }
 
-int train(char* src, int testCount, int inputCellNum, int outputCellNum, int inputLength, int outputLength, int hiddenLength, int epoch, float learningRate){
-    TestCaseInfo* info = getTestCases("src");
+int train(char* src, int trainingDataCount, int testDataCount, int inputCellNum, int outputCellNum, int inputLength, int hiddenLength, int outputLength , int epoch, float learningRate){
+
+    TestCaseInfo* info = getTestCases(src, 0, trainingDataCount, inputLength, hiddenLength, outputLength, inputCellNum, outputCellNum);
     
     LSTMNetwork* n = initNetwork(inputLength, hiddenLength, outputLength, inputCellNum, outputCellNum);
     LSTMCell* c = initCell(n, NULL, 1, 0);
@@ -558,14 +559,14 @@ int train(char* src, int testCount, int inputCellNum, int outputCellNum, int inp
     double min = 20000;
     int minIteration = 0;
 
-    for(int i = 0;i<200;i++){
+    for(int i = 0;i<epoch;i++){
         error = 0;
-        for(int j = 0;j<testCount;j++){
+        for(int j = 0;j<info->testCases;j++){
             insertTestCase(info, c, j);
             forwardPropagation(c, n);
             error += findError(c,n,info->output[j]);
             backpropagation(c, n);
-            optimizer(n, 0.03);
+            optimizer(n, learningRate);
             resetGradients(n);
         }
         printf("[DISCREPTENCY]: %f %d\n",error,count);
@@ -576,7 +577,7 @@ int train(char* src, int testCount, int inputCellNum, int outputCellNum, int inp
         count+= 1;
     }
     printCellInformation(c, n);
-    printParam("text/param.txt", n->inputLength, n->hiddenLength, n->outputLength, 
+    printParam("data/param.txt", info->inputCellNum + info->outputCellNum + info->testCases, testDataCount, inputCellNum, outputCellNum, n->inputLength, n->hiddenLength, n->outputLength, 
                 n->forgetGateWeight, n->inputGateWeight, n->candidateValueGateWeight, n->outputGateWeight, n->outputLayerWeight, 
                 n->forgetGateBias, n->inputGateBias, n->candidateValueGateBias, n->outputGateBias, n->outputLayerBias);
     
