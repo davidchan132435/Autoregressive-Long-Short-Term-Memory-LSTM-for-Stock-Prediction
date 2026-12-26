@@ -11,9 +11,8 @@ Please use Linux environment for running the program. If you are using Window, i
 
 In your terminal type
 
-!
 ```bash
-git clone
+git clone https://github.com/davidchan200605-dev/Autoregressive-Long-Short-Term-Memory-LSTM-for-Stock-Prediction
 cd
 make
 ```
@@ -86,7 +85,7 @@ Note that for the gradients of output layer's weights and biases, I have used th
 
 The whole documentation can be accessed in doc/LSTM_Backpropagation.pdf.
 
-P.S. I am just an undergraduate student with no research experience by the time of writing... This is all I have got. If anyone finds any calculation error, you can go to my portfolio page at !
+P.S. I am just an undergraduate student with no research experience by the time of writing... This is all I have got. If anyone finds any calculation error, you can go to my portfolio page at https://davidchan200605-dev.github.io/myPortfolio/index.html.
 
 # Additional Feature
 I have asked Gemini to generate an HTML to document the result of my model using HKEX benchmark.
