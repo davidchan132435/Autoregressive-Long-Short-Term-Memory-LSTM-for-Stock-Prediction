@@ -13,7 +13,7 @@ In your terminal type
 
 ```bash
 git clone https://github.com/davidchan200605-dev/Autoregressive-Long-Short-Term-Memory-LSTM-for-Stock-Prediction
-cd
+cd Autoregressive-Long-Short-Term-Memory-LSTM-for-Stock-Prediction
 make
 ```
 
