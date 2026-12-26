@@ -93,7 +93,7 @@ I have asked Gemini to generate an HTML to document the result of my model using
 
 <img src="img/html.png">
 
-It includes charts and statistics regarding on the results of my model and you can even try analyze your own output via "Day-by-Day Explorer & Paste Tool" function. You can access the file at ./html/index.html
+It includes charts and statistics regarding on the results of my model and you can even try analyze your own output via "Day-by-Day Explorer & Paste Tool" function. You can access the file at ./html/index.html.
 
 Enjoy and Have Fun!
 Ilovecheese
