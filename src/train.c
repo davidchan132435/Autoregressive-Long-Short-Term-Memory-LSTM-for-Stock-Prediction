@@ -577,7 +577,7 @@ int train(char* src, int trainingDataCount, int testDataCount, int inputCellNum,
         count+= 1;
     }
     printCellInformation(c, n);
-    printParam("data/param.txt", info->inputCellNum + info->outputCellNum + info->testCases, testDataCount, inputCellNum, outputCellNum, n->inputLength, n->hiddenLength, n->outputLength, 
+    printParam("data/param.txt", info->inputCellNum + info->outputCellNum + info->testCases - 1, testDataCount, inputCellNum, outputCellNum, n->inputLength, n->hiddenLength, n->outputLength, 
                 n->forgetGateWeight, n->inputGateWeight, n->candidateValueGateWeight, n->outputGateWeight, n->outputLayerWeight, 
                 n->forgetGateBias, n->inputGateBias, n->candidateValueGateBias, n->outputGateBias, n->outputLayerBias);
     

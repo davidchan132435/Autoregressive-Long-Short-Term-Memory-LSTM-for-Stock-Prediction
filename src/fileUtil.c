@@ -18,7 +18,7 @@ void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, in
 
     for(int i = 0;i<hiddenLength;i++){
         for(int j = 0;j<hiddenLength + inputLength;j++){
-            fprintf(fptr, "%.6f ",forgetGateWeight[i][j]);
+            fprintf(fptr, "%.5f ",forgetGateWeight[i][j]);
         }
         fprintf(fptr,"\n");
     }
@@ -27,7 +27,7 @@ void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, in
 
     for(int i = 0;i<hiddenLength;i++){
         for(int j = 0;j<hiddenLength + inputLength;j++){
-            fprintf(fptr, "%.6f ",inputGateWeight[i][j]);
+            fprintf(fptr, "%.5f ",inputGateWeight[i][j]);
         }
         fprintf(fptr,"\n");
     }
@@ -36,7 +36,7 @@ void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, in
 
     for(int i = 0;i<hiddenLength;i++){
         for(int j = 0;j<hiddenLength + inputLength;j++){
-            fprintf(fptr, "%.6f ",candidateValueGateWeight[i][j]);
+            fprintf(fptr, "%.5f ",candidateValueGateWeight[i][j]);
         }
         fprintf(fptr,"\n");
     }
@@ -45,7 +45,7 @@ void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, in
 
     for(int i = 0;i<hiddenLength;i++){
         for(int j = 0;j<hiddenLength + inputLength;j++){
-            fprintf(fptr, "%.6f ",outputGateWeight[i][j]);
+            fprintf(fptr, "%.5f ",outputGateWeight[i][j]);
         }
         fprintf(fptr,"\n");
     }
@@ -54,38 +54,38 @@ void printParam(char* filepath, int nextLine, int testCase, int inputCellNum, in
 
     for(int i = 0;i<outputLength;i++){
         for(int j = 0;j<hiddenLength;j++){
-            fprintf(fptr, "%.6f ",outputLayerWeight[i][j]);
+            fprintf(fptr, "%.5f ",outputLayerWeight[i][j]);
         }
         fprintf(fptr,"\n");
     }
 
     fprintf(fptr, "\nForget Gate Bias (%d):\n",hiddenLength);
     for(int i = 0;i<hiddenLength;i++){
-        fprintf(fptr, "%.6f ", forgetGateBias[i]);
+        fprintf(fptr, "%.5f ", forgetGateBias[i]);
     }
     fprintf(fptr,"\n");
 
     fprintf(fptr, "\nInput Gate Bias (%d):\n",hiddenLength);
     for(int i = 0;i<hiddenLength;i++){
-        fprintf(fptr, "%.6f ", inputGateBias[i]);
+        fprintf(fptr, "%.5f ", inputGateBias[i]);
     }
     fprintf(fptr,"\n");
 
     fprintf(fptr, "\nCandidate Value Gate Bias (%d):\n",hiddenLength);
     for(int i = 0;i<hiddenLength;i++){
-        fprintf(fptr, "%.6f ", candidateValueGateBias[i]);
+        fprintf(fptr, "%.5f ", candidateValueGateBias[i]);
     }
     fprintf(fptr,"\n");
 
     fprintf(fptr, "\nOutput Gate Bias (%d):\n",hiddenLength);
     for(int i = 0;i<hiddenLength;i++){
-        fprintf(fptr, "%.6f ", outputGateBias[i]);
+        fprintf(fptr, "%.5f ", outputGateBias[i]);
     }
     fprintf(fptr,"\n");
 
     fprintf(fptr, "\nOutput Layer Bias (%d):\n",outputLength);
     for(int i = 0;i<outputLength;i++){
-        fprintf(fptr, "%.6f ", outputLayerBias[i]);
+        fprintf(fptr, "%.5f ", outputLayerBias[i]);
     }
     fprintf(fptr,"\n");
 
@@ -129,35 +129,37 @@ TestCaseInfo* getTestCases(char* filepath, int offset, int dataCount, int inputL
     for(int i = 0; i < res->inputCellNum;i++){
         fgets(string,sizeof(string),fptr);
         inputs[0][i][0] = strtod(strtok(string," "),&eptr);
-         //printf("%.3f ", inputs[0][i][0]);
+         printf("%.3f ", inputs[0][i][0]);
         for(int j = 1; j < res->inputLength; j++){
             inputs[0][i][j] = strtod(strtok(NULL," "),&eptr);
-            //printf("%.3f ", inputs[0][i][j]);
+            printf("%.3f ", inputs[0][i][j]);
         }
-        //printf("\n");
+        printf("\n");
     }
-    //printf("\n");
+    printf("\n");
     //Insert second to last test cases
     for(int i = 1;i < res->testCases ; i++){
         //Copy the 2nd the last data in the previous testcase.
         for(int j = 0; j < res->inputCellNum - 1 ; j++){
             for(int k = 0;k<res->inputLength;k++){
                 inputs[i][j][k] = inputs[i-1][j+1][k];
-                //printf("%.6f ", inputs[i][j][k]);
+                printf("%.6f ", inputs[i][j][k]);
             }
-            //printf("\n");
+            printf("\n");
         }
         //Append the new test case at the end
+        
         fgets(string,sizeof(string),fptr);
+        printf("[TEST] %s\n",string);
         inputs[i][res->inputCellNum - 1][0] = strtod(strtok(string," "),&eptr);
-        //printf("%.3f ", inputs[i][res->inputCellNum - 1][0]);
+        printf("%.3f ", inputs[i][res->inputCellNum - 1][0]);
         for(int j = 1; j < res->inputLength;j++){
             inputs[i][res->inputCellNum - 1][j] = strtod(strtok(NULL," "),&eptr); 
-            //printf("%.3f ", inputs[i][res->inputCellNum - 1][j]);
+            printf("%.3f ", inputs[i][res->inputCellNum - 1][j]);
         }
-        //printf("\n\n");
+        printf("\n\n");
     }
-
+    
     //Ground Truth Insertion
     float*** outputs = (float***)malloc(sizeof(float**) * res->testCases);
     for(int i = 0;i<res->testCases;i++){

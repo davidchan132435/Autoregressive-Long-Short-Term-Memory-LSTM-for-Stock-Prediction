@@ -110,19 +110,19 @@ void forwardPropagationTest(LSTMCellTest* root, LSTMNetworkTest* n, float* forge
     }
 }
 void freeNetworkPtrs(LSTMNetworkTest* n){
-    if(n->forgetGateWeight) {freePtrs(n->forgetGateWeight, n->inputLength); n->forgetGateWeight = NULL;}
-    if(n->inputGateWeight) {freePtrs(n->inputGateWeight, n->inputLength); n->inputGateWeight = NULL;}
-    if(n->candidateValueGateWeight) {freePtrs(n->candidateValueGateWeight, n->inputLength); n->candidateValueGateWeight = NULL;}
-    if(n->outputGateWeight) {freePtrs(n->outputGateWeight, n->inputLength);  n->outputGateWeight = NULL;}
-    if(n->outputLayerWeight) {freePtrs(n->outputLayerWeight, n->outputLength); n->outputLayerWeight = NULL;}
+    if(!n->forgetGateWeight) {freePtrs(n->forgetGateWeight, n->inputLength); n->forgetGateWeight = NULL;}
+    if(!n->inputGateWeight) {freePtrs(n->inputGateWeight, n->inputLength); n->inputGateWeight = NULL;}
+    if(!n->candidateValueGateWeight) {freePtrs(n->candidateValueGateWeight, n->inputLength); n->candidateValueGateWeight = NULL;}
+    if(!n->outputGateWeight) {freePtrs(n->outputGateWeight, n->inputLength);  n->outputGateWeight = NULL;}
+    if(!n->outputLayerWeight) {freePtrs(n->outputLayerWeight, n->outputLength); n->outputLayerWeight = NULL;}
 
-    if(n->forgetGateBias) {free(n->forgetGateBias); n->forgetGateBias = NULL;}
-    if(n->inputGateBias) {free(n->inputGateBias); n->inputGateBias = NULL;}
-    if(n->candidateValueGateBias) {free(n->candidateValueGateBias); n->candidateValueGateBias = NULL;}
-    if(n->outputGateBias) {free(n->outputGateBias); n->outputGateBias = NULL;}
-    if(n->outputLayerBias) {free(n->outputLayerBias); n->outputLayerBias = NULL;}
+    if(!n->forgetGateBias) {free(n->forgetGateBias); n->forgetGateBias = NULL;}
+    if(!n->inputGateBias) {free(n->inputGateBias); n->inputGateBias = NULL;}
+    if(!n->candidateValueGateBias) {free(n->candidateValueGateBias); n->candidateValueGateBias = NULL;}
+    if(!n->outputGateBias) {free(n->outputGateBias); n->outputGateBias = NULL;}
+    if(!n->outputLayerBias) {free(n->outputLayerBias); n->outputLayerBias = NULL;}
 
-    free(n);
+    if(!n){free(n);n=NULL;}
 }
 
 void freeCells(LSTMCellTest* c){
@@ -145,44 +145,47 @@ void freeCells(LSTMCellTest* c){
 
 //This is where user test their model
 int test(char* src, char* paramSrc){
+    
     ParamInfo* param = getParam(paramSrc);
-
+    
     TestCaseInfo* testCases = getTestCases(src, param->nextLine, param->testCases, param->inputLength, param->hiddenLength, param->outputLength, param->inputCellNum, param->outputCellNum);
+    
     InputInfo* input = (InputInfo*)malloc(sizeof(InputInfo));
-
+   
     input->inputLength = testCases->inputLength;
     input->outputLength = testCases->outputLength;
     input->inputCellNum = testCases->inputCellNum;
     input->outputCellNum = testCases->outputCellNum;
     input->inputMatrix = testCases->input[0];
 
-    float* forgetGate = (float*)calloc(input->inputLength, sizeof(float));
-    float* inputGate = (float*)calloc(input->inputLength, sizeof(float));
-    float* candidateValueGate = (float*)calloc(input->inputLength, sizeof(float));
-    float* outputGate = (float*)calloc(input->inputLength, sizeof(float));
+    float* forgetGate = (float*)calloc(input->hiddenLength, sizeof(float));
+    float* inputGate = (float*)calloc(input->hiddenLength, sizeof(float));
+    float* candidateValueGate = (float*)calloc(input->hiddenLength, sizeof(float));
+    float* outputGate = (float*)calloc(input->hiddenLength, sizeof(float));
 
-    float* hidden = (float*)calloc(input->inputLength, sizeof(float));
-    float* cell = (float*)calloc(input->inputLength, sizeof(float));
+    float* hidden = (float*)calloc(input->hiddenLength, sizeof(float));
+    float* cell = (float*)calloc(input->hiddenLength, sizeof(float));
 
     
     LSTMNetworkTest* n = initTestNetwork(param, testCases->inputCellNum, testCases->outputCellNum);
     LSTMCellTest* c = initTestCell(input);
-
-    int predictionCat[4] = {0,0,0,0};
+    
     float predict;
     float actual;
-    
+    // printf("[TEST]%d\n",testCases->testCases);
     printf("PREDICT  \tACTUAL  \tABSOLUTE ERROR\n");
     for(int i = 0;i<testCases->testCases;i++){
         updateInput(c, testCases->input[i], testCases->inputCellNum);
+        
         // for(int j = 0;j<testCases->inputCellNum;j++){
-        //     for(int k = 0;k<testCases->inputLength;k++){
-        //         printf("%.3f ",testCases->input[i][j][k]);
-        //     }
-        //     printf("\n");
+            // for(int k = 0;k<testCases->inputLength;k++){
+                // printf("%.3f ",testCases->input[i][j][k]);
+            // }
+            // printf("\n");
         // }
 
         forwardPropagationTest(c,n, forgetGate,inputGate,candidateValueGate,outputGate,hidden,cell);
+        //  printf("[TEST]\n");
         LSTMCellTest* temp = c;
         while(temp!=NULL){
             if(temp->isOutputLayer){
@@ -190,7 +193,6 @@ int test(char* src, char* paramSrc){
                     predict = temp->output[j];
                     printf("%.6f\t%.6f\t%.6f\n",predict, testCases->output[i][0][j], fabs(predict-testCases->output[i][0][j]));
                 }
-                
             }
             temp = temp->next;
         }
@@ -199,12 +201,12 @@ int test(char* src, char* paramSrc){
 
 
     //Free pointers
-    free(forgetGate);
-    free(inputGate);
-    free(candidateValueGate);
-    free(outputGate);
-    free(hidden);
-    free(cell);
+    if(!inputGate){free(inputGate);inputGate=NULL;}
+    if(!candidateValueGate){free(candidateValueGate);candidateValueGate=NULL;}
+    
+    if(!outputGate){free(outputGate);outputGate=NULL;}
+    if(!hidden){free(hidden);hidden=NULL;}
+    if(!cell){free(cell);cell=NULL;}
     freeNetworkPtrs(n);
     freeCells(c);
     
@@ -212,19 +214,19 @@ int test(char* src, char* paramSrc){
         for(int j = 0;j<testCases->inputCellNum;j++){
             if(testCases->input[i][j]) {free(testCases->input[i][j]); testCases->input[i][j]=NULL;}
         }
-        free(testCases->input[i]); testCases->input[i] = NULL;
+        if(!testCases->input[i]){free(testCases->input[i]); testCases->input[i] = NULL;}
     }
-    free(testCases->input[testCases->testCases-1]);
-    free(testCases->input);
-
+    if(!testCases->input[testCases->testCases-1]){free(testCases->input[testCases->testCases-1]);testCases->input[testCases->testCases-1]=NULL;}
+    if(!testCases->input){free(testCases->input);testCases->input=NULL;}
+   
     for(int i = 0;i<testCases->testCases;i++){
         for(int j = 0;j<testCases->outputCellNum;j++){
             if(testCases->output[i][j]) {free(testCases->output[i][j]); testCases->output[i][j]=NULL;}
         }
-        free(testCases->output[i]); testCases->output[i] = NULL;
+        if(!testCases->output[i]){free(testCases->output[i]); testCases->output[i] = NULL;}
     }
-    free(testCases->output);
-    free(testCases);
-    free(param);
-    free(input);
+    if(!testCases->output){free(testCases->output);testCases->output=NULL;}
+    if(!testCases){free(testCases);testCases=NULL;}
+    if(!param){free(param);param=NULL;}
+    if(!input){free(input);input=NULL;}
 }
