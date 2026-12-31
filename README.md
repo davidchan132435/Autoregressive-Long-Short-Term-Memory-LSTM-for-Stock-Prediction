@@ -1,5 +1,5 @@
 # Autoregressive Long Short-Term Memory(LSTM) for Stock Price Prediction
-This project is built for RECREATIONAL purpose only and is NOT USED FOR PROVIDING FINANCIAL ADVICE!!
+Disclaimer: This project is built for RECREATIONAL and EDUCATIONAL purposes only and is NOT USED FOR PROVIDING FINANCIAL ADVICE!! (The model gets a negative R^2 on test data).
 
 Deep learning models have always been a black box.  Mysterious as these state-of-the-art models look, I have been fascinated to uncover the first principles. Additionally, I wish to prepare for my upcoming Operating System course. Hence, what could be more interesting than building a neural network from scratch in C?
 
